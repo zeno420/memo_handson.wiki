@@ -23,6 +23,10 @@
 
 `django-admin startproject handson`
 
+### create admin for db
+
+`python manage.py createsuperuser`
+
 ### create memo app
 
 `cd handson`
@@ -72,7 +76,7 @@ urlpatterns = [
 
 ### database handling
 
-In handson/settings.py a SQLite Database is configured by default. works for now
+In handson/settings.py a SQLite Database is configured by default. works for now.
 In handson/settings.py in INSTALLED_APPS all apps with datamodels are listed.
 
 We create a Model for a Memo and one for an Attachment. memo/models.py should look like this now
@@ -94,12 +98,27 @@ class Attachment(models.Model):
 The DateTimeFields are added automatically on creation of an Object.
 
 To activate the new models, add `memo` to the INSTALLED_APPS, to make django aware of the models for database migration.
+
+```
+'memo.apps.MemoConfig'
+```
     
 After each model change (or creation), django must re-create the migrations, i.e. it's database management scripts.
 
 `python manage.py makemigrations`
 
 `python manage.py migrate`
+
+register models with admin.
+memo/admin.py
+```
+from django.contrib import admin
+
+from .models import Memo, Attachment
+
+admin.site.register(Memo)
+admin.site.register(Attachment)
+```
 
 ### add placeholder views to Create/Read/Update/Delete a memo and route URLs to each view
 
@@ -223,19 +242,45 @@ fill memo/templates/memo/index.html
 </html>
 ```
 
-in memo/views.py index(request)
+update memo/views.py to
 ```
+from django.shortcuts import render, get_object_or_404
+
+from django.http import HttpResponse
+
+from .models import Memo, Attachment
+
+
 def index(request):
     memo_list = Memo.objects.order_by('-modified_at')
     context = { 'memo_list': memo_list }
     return render(request, 'memo/index.html', context)
-```
-and read_Memo(request, memo_id) should look like this
-```
+
+
+def create_Memo(request):
+    return HttpResponse("You are creating a memo.")
+
+
 def read_Memo(request, memo_id):
     memo = get_object_or_404(Memo, pk=memo_id)
     attachment_list = Attachment.objects.filter(memo_id=memo_id)
     return render(request, 'memo/read_memo.html', {'memo': memo, 'attachment_list': attachment_list})
+
+
+def update_Memo(request, memo_id):
+    return HttpResponse("You are updating memo %s." % memo_id)
+
+
+def delete_Memo(request, memo_id):
+    return HttpResponse("You are deleting memo %s." % memo_id)
+
+
+def create_Attachment(request, memo_id):
+    return HttpResponse("You are creating an attachment for memo %s." % memo_id)
+
+
+def delete_Attachment(request, memo_id, attachment_id):
+    return HttpResponse("You are deleting attachmend %s from memo %s." % (attachment_id, memo_id))
 ```
 
 ### Django forms to help generate HTML forms from models
